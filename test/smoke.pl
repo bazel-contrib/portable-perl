@@ -27,7 +27,10 @@ for (my $i = 0; $i < @ARGV; $i++) {
 
 my ($pass, $fail) = (0, 0);
 
-sub ok {
+# The prototype puts the condition in scalar context. In list context a failed
+# eval or match returns an empty list, and the description would become the
+# condition.
+sub ok($$) {
     my ($cond, $desc) = @_;
     if ($cond) { $pass++; print "ok   - $desc\n" }
     else       { $fail++; print "FAIL - $desc\n" }
@@ -203,9 +206,11 @@ if (($Config{d_crypt} // '') eq 'define') {
 
 # diagnostics is the one core module that reads a stand-alone pod at load time
 # (pod/perldiag.pod, which the prune step has to keep), so it stands in for
-# "the prune did not take runtime data with it".
+# "the prune did not take runtime data with it". Pod::Usage and Pod::Man live in
+# Pod/, which a prune of pod/ also empties on a case-insensitive file system.
 for my $mod (qw(Getopt::Long File::Path File::Temp Test::More ExtUtils::MakeMaker
-                ExtUtils::ParseXS Encode::Encoding JSON::PP diagnostics)) {
+                ExtUtils::ParseXS Encode::Encoding JSON::PP diagnostics
+                Pod::Usage Pod::Man)) {
     ok(eval "require $mod; 1", "core module loads: $mod") or print "#   $@";
 }
 

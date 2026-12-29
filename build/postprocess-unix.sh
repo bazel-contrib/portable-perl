@@ -41,10 +41,6 @@ chmod -R u+w "${PREFIX}"
 # bytes here are paid for on every build that uses the toolchain.
 
 log "Pruning"
-# pod/ holds the perl*.pod manuals, with one exception: perldiag.pod is runtime
-# data. diagnostics.pm (and bin/splain, the same code) parse it at load time
-# and look only under $privlib/pod, so without it `use diagnostics` dies.
-find "${PREFIX}/lib/${PERL_VERSION}/pod" -mindepth 1 ! -name 'perldiag.pod' -delete
 rm -rf "${PREFIX}/man" "${PREFIX}/share/man" "${PREFIX}/html"
 # Unicode normalisation *test* data, not needed at runtime.
 rm -f "${PREFIX}/lib/${PERL_VERSION}/unicore/TestNorm.pl"
@@ -53,7 +49,14 @@ rm -f "${PREFIX}/lib/${PERL_VERSION}/unicore/TestNorm.pl"
 find "${PREFIX}" -name '.packlist' -delete
 find "${PREFIX}" -name 'perllocal.pod' -delete
 # Stand-alone .pod files. Inline POD inside .pm files is deliberately kept:
-# some modules read their own documentation at runtime.
+# some modules read their own documentation at runtime. One stand-alone file is
+# runtime data too: diagnostics.pm (and bin/splain, the same code) parse
+# perldiag.pod at load time and look only under $privlib/pod and $privlib/pods,
+# so without it `use diagnostics` dies.
+#
+# Match on the extension, never on the pod/ directory: on a case-insensitive
+# file system (macOS) pod/ is Pod/, which holds Pod::Usage and the rest, and
+# Perl installs the manuals in pods/ instead.
 find "${PREFIX}" -name '*.pod' ! -name 'perldiag.pod' -delete
 
 # --- 2. strip ---------------------------------------------------------------
